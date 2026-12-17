@@ -1308,14 +1308,16 @@ function updateTracingMarkerComponent(
       // completes in its mount commit.
       workInProgress.flags |= Passive;
     }
-  }
-
-  if (__DEV__) {
-    if (current !== null && current.memoizedProps.name !== nextProps.name) {
+  } else if (current.memoizedProps.name !== nextProps.name) {
+    if (__DEV__) {
       console.error(
         'Changing the name of a tracing marker after mount is not supported. ' +
           'To remount the tracing marker, pass it a new key.',
       );
+    }
+    if (workInProgress.stateNode !== null) {
+      // Schedule a passive effect to report the rename as incomplete.
+      workInProgress.flags |= Passive;
     }
   }
 
