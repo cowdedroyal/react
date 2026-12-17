@@ -933,7 +933,7 @@ describe('ReactInteractionTracing', () => {
     });
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('should correctly trace basic interaction with tracing markers', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -1017,7 +1017,7 @@ describe('ReactInteractionTracing', () => {
     });
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('should correctly trace interactions for tracing markers', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -1132,7 +1132,7 @@ describe('ReactInteractionTracing', () => {
     });
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('trace interaction with multiple tracing markers', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -1375,7 +1375,7 @@ describe('ReactInteractionTracing', () => {
     });
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('marker incomplete for tree with parent and sibling tracing markers', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -1408,10 +1408,23 @@ describe('ReactInteractionTracing', () => {
         transitionName,
         markerName,
         startTime,
+        currentTime,
         deletions,
       ) => {
         Scheduler.log(
-          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, [${stringifyDeletions(
+          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
+            deletions,
+          )}])`,
+        );
+      },
+      onTransitionIncomplete: (
+        transitionName,
+        startTime,
+        currentTime,
+        deletions,
+      ) => {
+        Scheduler.log(
+          `onTransitionIncomplete(${transitionName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
             deletions,
           )}])`,
         );
@@ -1485,8 +1498,8 @@ describe('ReactInteractionTracing', () => {
         'Suspend [Sibling Text]',
         // end pre-warming
         'onTransitionStart(transition one, 1000)',
-        'onMarkerProgress(transition one, parent, 1000, 2000, [suspense page, suspense sibling])',
         'onMarkerProgress(transition one, marker one, 1000, 2000, [suspense page])',
+        'onMarkerProgress(transition one, parent, 1000, 2000, [suspense page, suspense sibling])',
         'onMarkerProgress(transition one, sibling, 1000, 2000, [suspense sibling])',
         'onTransitionProgress(transition one, 1000, 2000, [suspense page, suspense sibling])',
       ]);
@@ -1504,8 +1517,9 @@ describe('ReactInteractionTracing', () => {
         'Suspend [Sibling Text]',
         // end pre-warming
         'onMarkerProgress(transition one, parent, 1000, 3000, [suspense sibling])',
-        'onMarkerIncomplete(transition one, marker one, 1000, [{endTime: 3000, name: marker one, type: marker}, {endTime: 3000, name: suspense page, type: suspense}])',
-        'onMarkerIncomplete(transition one, parent, 1000, [{endTime: 3000, name: marker one, type: marker}, {endTime: 3000, name: suspense page, type: suspense}])',
+        'onMarkerIncomplete(transition one, marker one, 1000, 3000, [{endTime: 3000, name: marker one, type: marker}, {endTime: 3000, name: suspense page, type: suspense}])',
+        'onMarkerIncomplete(transition one, parent, 1000, 3000, [{endTime: 3000, name: marker one, type: marker}, {endTime: 3000, name: suspense page, type: suspense}])',
+        'onTransitionIncomplete(transition one, 1000, 3000, [{endTime: 3000, name: marker one, type: marker}, {endTime: 3000, name: suspense page, type: suspense}])',
       ]);
 
       root.render(<App navigate={true} showMarker={true} />);
@@ -1532,15 +1546,15 @@ describe('ReactInteractionTracing', () => {
     await advanceTimers(1000);
     await waitForAll([
       'Sibling Text',
-      'onMarkerProgress(transition one, parent, 1000, 6000, [])',
       'onMarkerProgress(transition one, sibling, 1000, 6000, [])',
+      'onMarkerProgress(transition one, parent, 1000, 6000, [])',
       // Calls markerComplete and transitionComplete for all parents
       'onMarkerComplete(transition one, sibling, 1000, 6000)',
       'onTransitionProgress(transition one, 1000, 6000, [])',
     ]);
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('marker gets deleted', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -1573,10 +1587,23 @@ describe('ReactInteractionTracing', () => {
         transitionName,
         markerName,
         startTime,
+        currentTime,
         deletions,
       ) => {
         Scheduler.log(
-          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, [${stringifyDeletions(
+          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
+            deletions,
+          )}])`,
+        );
+      },
+      onTransitionIncomplete: (
+        transitionName,
+        startTime,
+        currentTime,
+        deletions,
+      ) => {
+        Scheduler.log(
+          `onTransitionIncomplete(${transitionName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
             deletions,
           )}])`,
         );
@@ -1645,8 +1672,8 @@ describe('ReactInteractionTracing', () => {
         'Suspend [Page Two]',
         // end pre-warming
         'onTransitionStart(transition, 1000)',
-        'onMarkerProgress(transition, parent, 1000, 2000, [suspense one, suspense two])',
         'onMarkerProgress(transition, one, 1000, 2000, [suspense one])',
+        'onMarkerProgress(transition, parent, 1000, 2000, [suspense one, suspense two])',
         'onMarkerProgress(transition, two, 1000, 2000, [suspense two])',
         'onTransitionProgress(transition, 1000, 2000, [suspense one, suspense two])',
       ]);
@@ -1661,8 +1688,9 @@ describe('ReactInteractionTracing', () => {
         'Suspend [Page Two]',
         // end pre-warming
         'onMarkerProgress(transition, parent, 1000, 3000, [suspense two])',
-        'onMarkerIncomplete(transition, one, 1000, [{endTime: 3000, name: one, type: marker}, {endTime: 3000, name: suspense one, type: suspense}])',
-        'onMarkerIncomplete(transition, parent, 1000, [{endTime: 3000, name: one, type: marker}, {endTime: 3000, name: suspense one, type: suspense}])',
+        'onMarkerIncomplete(transition, one, 1000, 3000, [{endTime: 3000, name: one, type: marker}, {endTime: 3000, name: suspense one, type: suspense}])',
+        'onMarkerIncomplete(transition, parent, 1000, 3000, [{endTime: 3000, name: one, type: marker}, {endTime: 3000, name: suspense one, type: suspense}])',
+        'onTransitionIncomplete(transition, 1000, 3000, [{endTime: 3000, name: one, type: marker}, {endTime: 3000, name: suspense one, type: suspense}])',
       ]);
 
       await resolveText('Page Two');
@@ -1671,8 +1699,8 @@ describe('ReactInteractionTracing', () => {
       await waitForAll([
         'Page Two',
         // Marker progress will still get called after incomplete but not marker complete
-        'onMarkerProgress(transition, parent, 1000, 4000, [])',
         'onMarkerProgress(transition, two, 1000, 4000, [])',
+        'onMarkerProgress(transition, parent, 1000, 4000, [])',
         'onMarkerComplete(transition, two, 1000, 4000)',
         // Transition progress will still get called after incomplete but not transition complete
         'onTransitionProgress(transition, 1000, 4000, [])',
@@ -1680,7 +1708,7 @@ describe('ReactInteractionTracing', () => {
     });
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('Suspense boundary added by the transition is deleted', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -1713,10 +1741,23 @@ describe('ReactInteractionTracing', () => {
         transitionName,
         markerName,
         startTime,
+        currentTime,
         deletions,
       ) => {
         Scheduler.log(
-          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, [${stringifyDeletions(
+          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
+            deletions,
+          )}])`,
+        );
+      },
+      onTransitionIncomplete: (
+        transitionName,
+        startTime,
+        currentTime,
+        deletions,
+      ) => {
+        Scheduler.log(
+          `onTransitionIncomplete(${transitionName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
             deletions,
           )}])`,
         );
@@ -1793,8 +1834,8 @@ describe('ReactInteractionTracing', () => {
         'Suspend [Page Two]',
         // end pre-warming
         'onTransitionStart(transition, 1000)',
-        'onMarkerProgress(transition, parent, 1000, 2000, [suspense one, suspense two])',
         'onMarkerProgress(transition, one, 1000, 2000, [suspense one])',
+        'onMarkerProgress(transition, parent, 1000, 2000, [suspense one, suspense two])',
         'onMarkerProgress(transition, two, 1000, 2000, [suspense two])',
         'onTransitionProgress(transition, 1000, 2000, [suspense one, suspense two])',
       ]);
@@ -1809,8 +1850,8 @@ describe('ReactInteractionTracing', () => {
         // pre-warming
         'Suspend [Child]',
         // end pre-warming
-        'onMarkerProgress(transition, parent, 1000, 3000, [suspense two, suspense child])',
         'onMarkerProgress(transition, one, 1000, 3000, [suspense child])',
+        'onMarkerProgress(transition, parent, 1000, 3000, [suspense two, suspense child])',
         'onMarkerComplete(transition, page one, 1000, 3000)',
         'onTransitionProgress(transition, 1000, 3000, [suspense two, suspense child])',
       ]);
@@ -1830,8 +1871,9 @@ describe('ReactInteractionTracing', () => {
         // all children of "suspense child" haven't yet been rendered so shouldn't be included
         'onMarkerProgress(transition, one, 1000, 4000, [])',
         'onMarkerProgress(transition, parent, 1000, 4000, [suspense two])',
-        'onMarkerIncomplete(transition, one, 1000, [{endTime: 4000, name: suspense child, type: suspense}])',
-        'onMarkerIncomplete(transition, parent, 1000, [{endTime: 4000, name: suspense child, type: suspense}])',
+        'onMarkerIncomplete(transition, one, 1000, 4000, [{endTime: 4000, name: suspense child, type: suspense}])',
+        'onMarkerIncomplete(transition, parent, 1000, 4000, [{endTime: 4000, name: suspense child, type: suspense}])',
+        'onTransitionIncomplete(transition, 1000, 4000, [{endTime: 4000, name: suspense child, type: suspense}])',
       ]);
 
       await resolveText('Page Two');
@@ -1839,15 +1881,15 @@ describe('ReactInteractionTracing', () => {
       await advanceTimers(1000);
       await waitForAll([
         'Page Two',
-        'onMarkerProgress(transition, parent, 1000, 5000, [])',
         'onMarkerProgress(transition, two, 1000, 5000, [])',
+        'onMarkerProgress(transition, parent, 1000, 5000, [])',
         'onMarkerComplete(transition, two, 1000, 5000)',
         'onTransitionProgress(transition, 1000, 5000, [])',
       ]);
     });
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('Suspense boundary not added by the transition is deleted', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -1880,10 +1922,23 @@ describe('ReactInteractionTracing', () => {
         transitionName,
         markerName,
         startTime,
+        currentTime,
         deletions,
       ) => {
         Scheduler.log(
-          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, [${stringifyDeletions(
+          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
+            deletions,
+          )}])`,
+        );
+      },
+      onTransitionIncomplete: (
+        transitionName,
+        startTime,
+        currentTime,
+        deletions,
+      ) => {
+        Scheduler.log(
+          `onTransitionIncomplete(${transitionName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
             deletions,
           )}])`,
         );
@@ -1968,7 +2023,7 @@ describe('ReactInteractionTracing', () => {
     });
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('marker incomplete gets called properly if child suspense marker is not part of it', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -2001,10 +2056,23 @@ describe('ReactInteractionTracing', () => {
         transitionName,
         markerName,
         startTime,
+        currentTime,
         deletions,
       ) => {
         Scheduler.log(
-          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, [${stringifyDeletions(
+          `onMarkerIncomplete(${transitionName}, ${markerName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
+            deletions,
+          )}])`,
+        );
+      },
+      onTransitionIncomplete: (
+        transitionName,
+        startTime,
+        currentTime,
+        deletions,
+      ) => {
+        Scheduler.log(
+          `onTransitionIncomplete(${transitionName}, ${startTime}, ${currentTime}, [${stringifyDeletions(
             deletions,
           )}])`,
         );
@@ -2097,7 +2165,8 @@ describe('ReactInteractionTracing', () => {
       'Suspend [Child]',
       // end pre-warming
       'onMarkerProgress(transition two, appended child, 1000, 3000, [])',
-      'onMarkerIncomplete(transition two, appended child, 1000, [{endTime: 3000, name: appended child, type: suspense}])',
+      'onMarkerIncomplete(transition two, appended child, 1000, 3000, [{endTime: 3000, name: appended child, type: suspense}])',
+      'onTransitionIncomplete(transition two, 1000, 3000, [{endTime: 3000, name: appended child, type: suspense}])',
     ]);
 
     await act(async () => {
@@ -2115,7 +2184,7 @@ describe('ReactInteractionTracing', () => {
     ]);
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('warns when marker name changes', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -2208,7 +2277,7 @@ describe('ReactInteractionTracing', () => {
     });
   });
 
-  // @gate TODO
+  // @gate enableTransitionTracing
   it('offscreen trees should not stop transition from completing', async () => {
     const transitionCallbacks = {
       onTransitionStart: (name, startTime) => {
@@ -2504,6 +2573,105 @@ describe('ReactInteractionTracing', () => {
       'Text two',
       'onTransitionProgress(transition two, 0, 3000, []) /root two/',
       'onTransitionComplete(transition two, 0, 3000) /root two/',
+    ]);
+  });
+
+  // @gate enableTransitionTracing
+  it('reports each of two sibling markers with the same name', async () => {
+    function App() {
+      return (
+        <>
+          <React.unstable_TracingMarker name="marker">
+            <Suspense name="one" fallback="Loading one...">
+              <AsyncText text="One" />
+            </Suspense>
+          </React.unstable_TracingMarker>
+          <React.unstable_TracingMarker name="marker">
+            <Suspense name="two" fallback="Loading two...">
+              <AsyncText text="Two" />
+            </Suspense>
+          </React.unstable_TracingMarker>
+        </>
+      );
+    }
+
+    const root = ReactNoop.createRoot({
+      unstable_transitionCallbacks: createLoggingCallbacks(),
+    });
+    await act(() => {
+      startTransition(() => root.render(<App />), {name: 'transition'});
+      ReactNoop.expire(1000);
+    });
+    expect(takeCallbackLog()).toEqual([
+      'onTransitionStart(transition, 0)',
+      'onMarkerProgress(transition, marker, 0, 1000, [one])',
+      'onMarkerProgress(transition, marker, 0, 1000, [two])',
+      'onTransitionProgress(transition, 0, 1000, [one, two])',
+    ]);
+
+    await act(() => {
+      resolveText('One');
+      ReactNoop.expire(1000);
+    });
+    expect(takeCallbackLog()).toEqual([
+      'onMarkerProgress(transition, marker, 0, 2000, [])',
+      'onMarkerComplete(transition, marker, 0, 2000)',
+      'onTransitionProgress(transition, 0, 2000, [two])',
+    ]);
+
+    await act(() => {
+      resolveText('Two');
+      ReactNoop.expire(1000);
+    });
+    expect(takeCallbackLog()).toEqual([
+      'onMarkerProgress(transition, marker, 0, 3000, [])',
+      'onMarkerComplete(transition, marker, 0, 3000)',
+      'onTransitionProgress(transition, 0, 3000, [])',
+      'onTransitionComplete(transition, 0, 3000)',
+    ]);
+  });
+
+  // @gate enableTransitionTracing
+  it('does not duplicate marker reports in StrictMode', async () => {
+    const root = ReactNoop.createRoot({
+      unstable_transitionCallbacks: createLoggingCallbacks(),
+    });
+    await act(() => {
+      startTransition(
+        () =>
+          root.render(
+            <React.StrictMode>
+              <React.unstable_TracingMarker name="outer">
+                <React.unstable_TracingMarker name="inner">
+                  <Suspense name="page" fallback="Loading...">
+                    <AsyncText text="Page" />
+                  </Suspense>
+                </React.unstable_TracingMarker>
+              </React.unstable_TracingMarker>
+            </React.StrictMode>,
+          ),
+        {name: 'transition'},
+      );
+      ReactNoop.expire(1000);
+    });
+    expect(takeCallbackLog()).toEqual([
+      'onTransitionStart(transition, 0)',
+      'onMarkerProgress(transition, inner, 0, 1000, [page])',
+      'onMarkerProgress(transition, outer, 0, 1000, [page])',
+      'onTransitionProgress(transition, 0, 1000, [page])',
+    ]);
+
+    await act(() => {
+      resolveText('Page');
+      ReactNoop.expire(1000);
+    });
+    expect(takeCallbackLog()).toEqual([
+      'onMarkerProgress(transition, inner, 0, 2000, [])',
+      'onMarkerProgress(transition, outer, 0, 2000, [])',
+      'onMarkerComplete(transition, inner, 0, 2000)',
+      'onMarkerComplete(transition, outer, 0, 2000)',
+      'onTransitionProgress(transition, 0, 2000, [])',
+      'onTransitionComplete(transition, 0, 2000)',
     ]);
   });
 
