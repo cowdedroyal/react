@@ -398,6 +398,12 @@ import {
   stopCommittedGesture,
 } from './ReactFiberGestureScheduler';
 import {claimQueuedTransitionTypes} from './ReactFiberTransitionTypes';
+import {
+  traceTransition,
+  startTracingCommit,
+  finishTracingCommit,
+  finishTracingPassiveEffects,
+} from './ReactFiberTransitionTracing';
 
 const PossiblyWeakMap = typeof WeakMap === 'function' ? WeakMap : Map;
 
@@ -896,6 +902,7 @@ export function scheduleUpdateOnFiber(
         if (transition.startTime === -1) {
           transition.startTime = now();
         }
+        traceTransition(root, lane, transition);
       }
     }
 
@@ -3651,6 +3658,10 @@ function commitRoot(
     suspendedRetryLanes,
   );
 
+  if (enableTransitionTracing) {
+    startTracingCommit(root, lanes);
+  }
+
   // Reset this before firing side effects so we can detect recursive updates.
   didIncludeCommitPhaseUpdate = false;
 
@@ -4289,6 +4300,10 @@ function flushSpawnedWork(): void {
   // If layout work was scheduled, flush it now.
   flushSyncWorkOnAllRoots();
 
+  if (enableTransitionTracing) {
+    finishTracingCommit(root);
+  }
+
   if (enableSchedulingProfiler) {
     markCommitStopped();
   }
@@ -4612,7 +4627,7 @@ function flushPassiveEffectsImpl() {
   const prevExecutionContext = executionContext;
   executionContext |= CommitContext;
 
-  commitPassiveUnmountEffects(root.current);
+  commitPassiveUnmountEffects(root, root.current);
   commitPassiveMountEffects(
     root,
     root.current,
@@ -4639,6 +4654,12 @@ function flushPassiveEffectsImpl() {
       workInProgressUpdateTask,
     );
     finalizeRender(lanes, passiveEffectsEndTime);
+  }
+
+  if (enableTransitionTracing) {
+    // Flush the report for this commit before synchronous work spawned by
+    // passive effects runs, so that work waits for its own paint.
+    finishTracingPassiveEffects(root);
   }
 
   flushSyncWorkOnAllRoots();
@@ -5176,7 +5197,7 @@ function doubleInvokeEffectsOnFiber(root: FiberRoot, fiber: Fiber) {
   setIsStrictModeForDevtools(true);
   try {
     disappearLayoutEffectsForDEVValidation(fiber);
-    disconnectPassiveEffect(fiber, false);
+    disconnectPassiveEffect(root, fiber, false);
     reappearLayoutEffectsForDEVValidation(root, fiber.alternate, fiber);
     reconnectPassiveEffects(root, fiber, NoLanes, false, 0);
   } finally {
